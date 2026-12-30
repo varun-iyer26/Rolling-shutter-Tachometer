@@ -1,0 +1,19 @@
+SIMULATED: a rendered hover clip and a made-up log from tests/e2e.py (flight v5). No aircraft was flown.
+
+RSTach results. Estimator: chirp blocks with Viterbi path 1.0. A hit is a called window within 3 Hz of some rotor.
+
+v5: GO. 20 of 20 still windows show the logged line (mark 3 needs 15); 20 of 20 found from video alone (mark 4 needs 10). Both controls beaten
+   35 airborne windows, 35 still (rotor speed spread at or below 5 Hz; median spread 3.6 Hz); 35 called
+   scale of logged rotor speed, from the gyro: 1.0080, 1.0080, 1.0080, 1.0080; rotor lines explain 99% of the gyro's 180-490 Hz energy (39% unscaled)
+   first 20 still windows: log-guided line beats its control in 20, video-only estimate right in 20
+   nearest rotor:   35/35 within 3 Hz, median error 0.57 Hz
+   with the unscaled log: 23/35, median error 2.42 Hz
+   medians of called windows: video 315.2 Hz, nearest rotor's eRPM 315.4 Hz
+   strongest rotor (gyro line): 100% within 3 Hz, median error 0.57 Hz
+   same score for controls: random frequency 9%; constant guess 69%; eRPM slid in time 53% (95th pct 66%, p = 0.002; on error p = 0.002); windows shuffled 56% (95th pct 69%, p = 0.001; on error p = 0.001)
+   best peak within tolerance, every airborne window, no threshold: this estimator 35/35; constant tone 29/35; row bands 25/35
+   The controls score high because rotor speed barely changed (300-345 Hz). A hover with ballast (docs/flight_test.md) is the stronger test.
+   note: low resolution: smaller vibration in pixels
+   note: compression repeats every 4 frames: false lines can appear at multiples of 29.97 Hz
+   note: the file does not say whether stabilization was off: photograph the goggles setting
+   note: the file does not state the shutter speed: write it down from the menu
