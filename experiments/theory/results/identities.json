@@ -1,0 +1,15 @@
+{
+ "track FIM = (rho I + S(kappa))/2": true,
+ "det FIM = (rho^2-|kappa|^2)/4": true,
+ "<P_0 e^(jbu)> = j^0 j_0(b)": true,
+ "<P_1 e^(jbu)> = j^1 j_1(b)": true,
+ "<P_2 e^(jbu)> = j^2 j_2(b)": true,
+ "<P_3 e^(jbu)> = j^3 j_3(b)": true,
+ "chi_0 ~ 1/3 b^2": true,
+ "chi_1 ~ 1/45 b^4": true,
+ "chi_2 ~ 1/1575 b^6": true,
+ "int t^2 = 1/12": true,
+ "var quad phase = (pi r T^2)^2/180": true,
+ "gamma = -g'/2": true,
+ "h = -g''/4": true
+}
