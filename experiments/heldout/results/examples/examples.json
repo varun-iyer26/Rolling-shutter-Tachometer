@@ -1,0 +1,70 @@
+{
+ "good_steady": {
+  "rule": "steady, called, error < 1 Hz: median evidence",
+  "candidates": 556,
+  "flight": "flight-16a-trackRATM",
+  "t": 16.25,
+  "video_hz": 185.3,
+  "error_hz": 0.03141,
+  "evidence": 126.0,
+  "speed_px_s": 45.01,
+  "cmd_mean_hz": 200.3,
+  "guided": [
+   185.3,
+   198.5,
+   185.8,
+   186.0
+  ]
+ },
+ "good_moving": {
+  "rule": "moving > 300 px/s, called, error < 3 Hz, > 20 Hz from the constant guess, chirp > 60 Hz/s: median evidence",
+  "candidates": 23,
+  "flight": "flight-10p-lemniscate",
+  "t": 45.275,
+  "video_hz": 230.7,
+  "error_hz": 1.29,
+  "evidence": 33.38,
+  "speed_px_s": 455.8,
+  "cmd_mean_hz": 233.7,
+  "guided": [
+   260.3,
+   239.1,
+   238.5,
+   229.4
+  ]
+ },
+ "borderline": {
+  "rule": "moving, evidence just above the call threshold, error 4-10 Hz: median evidence",
+  "candidates": 23,
+  "flight": "flight-11p-lemniscate",
+  "t": 17.884,
+  "video_hz": 215.6,
+  "error_hz": 4.114,
+  "evidence": 16.36,
+  "speed_px_s": 157.7,
+  "cmd_mean_hz": 219.8,
+  "guided": [
+   230.8,
+   219.7,
+   242.3,
+   227.5
+  ]
+ },
+ "failed": {
+  "rule": "moving, called, error > 30 Hz, commanded speed > 300 Hz: median evidence",
+  "candidates": 60,
+  "flight": "flight-15p-trackRATM",
+  "t": 14.95,
+  "video_hz": 131.7,
+  "error_hz": 220.3,
+  "evidence": 21.67,
+  "speed_px_s": 604.8,
+  "cmd_mean_hz": 341.3,
+  "guided": [
+   401.4,
+   387.3,
+   387.7,
+   352.0
+  ]
+ }
+}

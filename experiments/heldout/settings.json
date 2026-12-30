@@ -1,0 +1,1 @@
+{"nb": 10, "maxpts": 250, "knots_per_s_slow": 120, "knots_per_s_fast": 240, "v_fast_px_s": 200, "q": 2, "tau_urad": 30, "m": 6, "hop": 3, "m_long": 12, "Tr_ms": -7.25, "constant_hz": 199.53, "readout_windows": 48, "call_threshold": 15}

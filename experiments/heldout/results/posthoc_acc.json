@@ -1,0 +1,22 @@
+{
+ "right": {
+  "n": 876,
+  "median_percentile": 0.9754901960784313,
+  "share_above_90th": 0.7636986301369864
+ },
+ "wrong": {
+  "n": 669,
+  "median_percentile": 0.803921568627451,
+  "share_above_90th": 0.2974588938714499
+ },
+ "right_null": {
+  "n": 876,
+  "median_percentile": 0.7205882352941176,
+  "share_above_90th": 0.2180365296803653
+ },
+ "wrong_null": {
+  "n": 669,
+  "median_percentile": 0.6764705882352942,
+  "share_above_90th": 0.16741405082212257
+ }
+}
