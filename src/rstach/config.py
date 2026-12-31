@@ -1,4 +1,4 @@
-"""Default settings. Each one is also a command-line option of `rstach run`.
+"""Default settings. Each one is also an option of `rstach run` and `rstach check`.
 
 Choose them before looking at a flight's score. Changing one afterwards is a new analysis.
 """

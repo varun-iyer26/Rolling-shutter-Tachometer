@@ -20,6 +20,7 @@ def _parser():
     )
     run.add_argument("folder")
     check.add_argument("folder")
+    _add_settings(check)
     _add_calibrate_options(calibrate)
     _add_run_options(run)
     return parser
@@ -68,12 +69,21 @@ def _add_run_options(parser):
         action="store_true",
         help="never open the logs: estimates only, no matching or scoring",
     )
+    _add_settings(parser)
+
+
+def _add_settings(parser):
+    """One option for each entry of `config.DEFAULT`."""
     for name, value in DEFAULT.items():
         option = "--" + name.replace("_", "-")
         if isinstance(value, tuple):
             parser.add_argument(option, type=float, nargs="+", default=value)
         else:
             parser.add_argument(option, type=type(value), default=value, help=f"default {value:g}")
+
+
+def _settings(args):
+    return {name: getattr(args, name) for name in DEFAULT}
 
 
 def main(argv=None):
@@ -86,7 +96,7 @@ def main(argv=None):
     from .pipeline import run
 
     if args.cmd == "check":
-        return check(args.folder)
+        return check(args.folder, _settings(args))
     try:
         if args.cmd == "calibrate":
             if args.kind == "shake" and not args.log:
@@ -97,7 +107,7 @@ def main(argv=None):
         return run(
             args.folder,
             args.out,
-            {name: getattr(args, name) for name in DEFAULT},
+            _settings(args),
             args.method,
             readout_ms=args.readout_ms,
             focal=args.focal_px,

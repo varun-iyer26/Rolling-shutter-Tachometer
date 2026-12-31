@@ -346,6 +346,27 @@ def test_frame_rate_choice(speeds, want):
     assert check.choose_frame_rate(speeds, CFG)[0] == want
 
 
+@pytest.mark.parametrize("rate", [120.0, 100.0, 60.0])
+@pytest.mark.parametrize("change", [{}, dict(guard=0.2), dict(fmin=230.0, fmax=400.0)])
+def test_printed_ranges_match_the_rule(rate, change):
+    cfg = CFG | change
+    f = np.arange(100.05, 600.0, 0.1)
+    inside = np.zeros(len(f), bool)
+    for low, high in check.clear_ranges(rate, cfg):
+        inside |= (f > low) & (f < high)
+    assert (inside == check.clear_of_weak_bands(f, rate, cfg)).all()
+
+
+def test_check_prints_the_settings_in_use(tmp_path, capsys):
+    write_log(Flight(15, duration=16.0, amp_urad=100.0, hover=350.0), tmp_path)
+    assert cli.main(["check", str(tmp_path)]) == 0
+    text = capsys.readouterr().out
+    assert "at or below 5 Hz" in text and "at 120 fps (200-225, 255-345, 375-465 Hz)" in text
+    assert cli.main(["check", str(tmp_path), "--still-hz", "8", "--guard", "0.2"]) == 0
+    text = capsys.readouterr().out
+    assert "at or below 8 Hz" in text and "at 120 fps (200-216, 264-336, 384-456 Hz)" in text
+
+
 def test_hover_speeds(tmp_path):
     flight = Flight(15, duration=16.0, amp_urad=100.0, hover=350.0)
     log = write_log(flight, tmp_path, erpm_scale=1.009)

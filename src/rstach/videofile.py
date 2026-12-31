@@ -88,7 +88,10 @@ def judge(meta, cfg):
         facts.append(f"shutter 1/{1 / exposure:.0f} s")
         facts.append(f"blur keeps {kept:.0f}% of a {hover:.0f} Hz line")
         if exposure > cfg["max_shutter_s"]:
-            warnings.append(f"shutter 1/{1 / exposure:.0f} s is slower than 1/1000 s")
+            warnings.append(
+                f"shutter 1/{1 / exposure:.0f} s is slower than the limit of "
+                f"1/{1 / cfg['max_shutter_s']:.0f} s"
+            )
         if dji["exposure_max_s"] > 1.05 * dji["exposure_min_s"]:
             warnings.append(
                 f"shutter changed during the clip (1/{1 / dji['exposure_max_s']:.0f} to "

@@ -5,7 +5,6 @@ import os
 import numpy as np
 
 from . import erpm, logs, videofile
-from .config import DEFAULT
 from .errors import StopRun, UnusableLog
 from .numerics import distance_to_multiple
 
@@ -54,6 +53,18 @@ def clear_of_weak_bands(f, frame_rate, cfg):
     return away & (f > cfg["fmin"]) & (f < cfg["fmax"])
 
 
+def clear_ranges(frame_rate, cfg):
+    """The speeds that `clear_of_weak_bands` accepts, as a list of (low, high) in Hz."""
+    guard = cfg["guard"] * frame_rate
+    ranges = []
+    for k in range(int(cfg["fmax"] // frame_rate) + 1):
+        low = max(k * frame_rate + guard, cfg["fmin"])
+        high = min((k + 1) * frame_rate - guard, cfg["fmax"])
+        if low < high:
+            ranges.append((low, high))
+    return ranges
+
+
 def choose_frame_rate(speeds, cfg, frame_rates=(120.0, 100.0)):
     """First frame rate that leaves at least two rotors clear of the weak bands.
 
@@ -63,9 +74,8 @@ def choose_frame_rate(speeds, cfg, frame_rates=(120.0, 100.0)):
     return next((r for r in frame_rates if n_clear[r] >= 2), None), n_clear
 
 
-def check(folder):
+def check(folder, cfg):
     """Print the settings, problems and advice for every video and log in a folder."""
-    cfg = DEFAULT
     videos = videofile.find(folder)
     for path in videos:
         _check_video(path, cfg)
@@ -131,11 +141,11 @@ def _print_hover(motion, reference, cfg):
                 f"Use {frame_rate:.0f} fps, if the aircraft offers it, and calibrate the readout "
                 "for that mode"
             )
-        print(
-            "   camera  rotors clear of the weak bands: "
-            f"{n_clear[120.0]} of 4 at 120 fps (255-345, 375-465 Hz), "
-            f"{n_clear[100.0]} of 4 at 100 fps (213-287, 313-387, 413-468 Hz). {choice}"
-        )
+        counts = []
+        for rate, n in n_clear.items():
+            ranges = ", ".join(f"{low:.0f}-{high:.0f}" for low, high in clear_ranges(rate, cfg))
+            counts.append(f"{n} of {len(speeds)} at {rate:.0f} fps ({ranges or 'none'} Hz)")
+        print(f"   camera  rotors clear of the weak bands: {', '.join(counts)}. {choice}")
     if "scale" in scale:
         lo, hi = cfg["go_scale_lo"], cfg["go_scale_hi"]
         inside = lo <= min(scale["scale"]) and max(scale["scale"]) <= hi
@@ -166,5 +176,5 @@ def _print_stillness(reference, n_poles, cfg):
     airborne = speeds[(speeds > cfg["min_rotor_hz"]).all(1)]
     print(
         f"   rotors  median {np.median(airborne):.0f} Hz{'' if n_poles else ' IF 14 poles'}; "
-        f"still enough (spread at or below 5 Hz): {', '.join(counts)}"
+        f"still enough (spread at or below {cfg['still_hz']:g} Hz): {', '.join(counts)}"
     )

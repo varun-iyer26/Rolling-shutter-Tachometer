@@ -9,7 +9,7 @@
 | `rstach calibrate led VIDEO --hz 1000` | measures readout time from a flashing light |
 | `rstach run FOLDER` | estimates rotor speed from every video and scores it against the matching log |
 
-`rstach run --help` lists every setting. Defaults are in `src/rstach/config.py`.
+`rstach run --help` lists every setting. `rstach check` takes the same settings, so give both commands the same values. Defaults are in `src/rstach/config.py`.
 
 ## Input files
 
