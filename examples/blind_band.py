@@ -1,12 +1,22 @@
 """How much information the default estimator keeps at each rotor speed. SIMULATED tracks.
 
-The estimator sees little near multiples of the frame rate. This script prints the trace of its
-reduced 6x6 tone matrix, summed over blocks, relative to the largest value in 180-480 Hz. Beside it
-stands the prediction of the paper (D(f) in "Blind Bands and Speed Error"):
+The estimator sees little near multiples of the frame rate. This script measures the information
+it keeps as the trace of its reduced 6x6 tone matrix, summed over blocks, relative to the largest
+value in 180-480 Hz. It compares the result with two predictions:
 
-    sin^2(pi f / F) chi_1((f - k F) T_b)
+formula
+    D(f) of the paper ("Blind Bands and Speed Error"),
 
-with frame rate F, block length T_b and kF the nearest multiple of F.
+        sin^2(pi f / F) chi_1((f - k F) T_b)
+
+    with frame rate F, block length T_b and kF the nearest multiple of F. It covers the difference
+    of two frames and the line removed from every track. It leaves out the spline that the
+    estimator fits to the camera rotation.
+with spline
+    The same two steps and the spline, by least squares on ideal tracks.
+
+The spline has 120 knots/s, or 240 in fast motion, and takes up part of the vibration. The formula
+is therefore too high at the lower speeds, most of all at low frame rates.
 
 Usage, with the package installed: python examples/blind_band.py
 """
@@ -15,6 +25,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.interpolate import BSpline
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
 import helpers  # noqa: E402
@@ -41,24 +52,60 @@ def information_share(fps, readout, seed=5, blocks=24):
 
     Returns
     -------
-    (frame pairs per block, measured share, predicted share)
+    length : int
+        Frame pairs per block.
+    measured, formula, with_spline : arrays
+        Share kept by the estimator, and the two predictions described at the top of this file.
     """
     flight = Flight(seed, duration=4.0, jitter=4.5)
     video = helpers.tracks(flight, n=250, fps=fps, readout=readout, vibration=False, seed=seed)
     length = path.block_length(video.fps)
-    total = np.zeros(len(FREQUENCIES))
+    measured, with_spline = np.zeros((2, len(FREQUENCIES)))
+    by_knot_spacing = {}
     for b in range(min(blocks, (video.n_frames - 1) // length)):
         block = path.fit_block(video, b * length, b * length + length)
-        total += np.trace(pathcore.normal(block, FREQUENCIES)[0], axis1=1, axis2=2)
-    return length, total / total.max(), _predicted_share(fps, length)
+        measured += np.trace(pathcore.normal(block, FREQUENCIES)[0], axis1=1, axis2=2)
+        if block.dk not in by_knot_spacing:
+            by_knot_spacing[block.dk] = _energy_after_spline(fps, readout, length, block.dk)
+        with_spline += by_knot_spacing[block.dk]
+    formula = _formula(fps, length)
+    return length, *(x / x.max() for x in (measured, formula, with_spline))
 
 
-def _predicted_share(fps, length):
+def _formula(fps, length):
     x = np.pi * distance_to_multiple(FREQUENCIES, fps) * length / fps
     x = np.maximum(x, 1e-3)
     chi_1 = 1 - (np.sin(x) / x) ** 2 - 3 * ((np.sin(x) - x * np.cos(x)) / x**2) ** 2
-    share = np.sin(np.pi * FREQUENCIES / fps) ** 2 * chi_1
-    return share / share.max()
+    return np.sin(np.pi * FREQUENCIES / fps) ** 2 * chi_1
+
+
+def _energy_after_spline(fps, readout, length, knot_spacing, rows=60):
+    """Energy of a unit tone left in one block after the line per track and the rotation spline.
+
+    Ideal tracks: one axis, every row followed through the whole block, equal weights.
+    """
+    pair = np.arange(length)
+    t0 = (pair[:, None] / fps + (np.arange(rows) + 0.5) / rows * readout).ravel()
+    t1 = t0 + 1 / fps
+    n_knots = int(np.ceil(t1.max() / knot_spacing)) + 8
+    knots = knot_spacing * (np.arange(n_knots) - 3)
+    line = np.linalg.qr(np.stack([np.ones(length), pair - pair.mean()], 1))[0]
+
+    def without_line(x):
+        x = x.reshape(length, rows, -1)
+        fitted = np.einsum("ia,ja,jrk->irk", line, line, x)
+        return (x - fitted).reshape(length * rows, -1)
+
+    def spline(t):
+        return BSpline.design_matrix(t, knots, 3).toarray()
+
+    def tone(t):
+        return np.exp(2j * np.pi * np.outer(t, FREQUENCIES))
+
+    U, s, _ = np.linalg.svd(without_line(spline(t1) - spline(t0)), full_matrices=False)
+    U = U[:, s > 1e-3 * s[0]]  # leave out what the lines already remove
+    left = without_line(tone(t1) - tone(t0))
+    return (np.abs(left) ** 2).sum(0) - (np.abs(U.T @ left) ** 2).sum(0)
 
 
 def ranges_above(share, level):
@@ -69,12 +116,16 @@ def ranges_above(share, level):
 
 
 def report(fps, readout):
-    length, share, predicted = information_share(fps, readout)
-    difference = np.abs(share - predicted).max()
-    print(
-        f"{fps:.2f} fps, blocks of {length} pairs; "
-        f"largest difference from the formula {difference:.2f}"
-    )
+    length, share, *predictions = information_share(fps, readout)
+    print(f"{fps:.2f} fps, blocks of {length} pairs")
+    for name, predicted in zip(("formula", "with spline"), predictions):
+        difference = np.abs(share - predicted)
+        worst = difference.argmax()
+        print(
+            f"   {name:<11}  largest difference {difference[worst]:.2f}, at "
+            f"{FREQUENCIES[worst]:.0f} Hz "
+            f"({share[worst]:.2f} kept, {predicted[worst]:.2f} predicted)"
+        )
     multiple = round(300 / fps) * fps if fps < 110 else 3 * fps
     kept = [
         f"{d}: {np.interp(multiple - d, FREQUENCIES, share):.2f}"

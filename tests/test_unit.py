@@ -304,7 +304,7 @@ def test_line_at_the_logged_speed(wandering, error_hz, found):
 def test_estimator_keeps_little_near_the_frame_rate():
     import blind_band  # from examples/
 
-    _, share, _ = blind_band.information_share(FPS, 7.5e-3, blocks=6)
+    _, share, _, _ = blind_band.information_share(FPS, 7.5e-3, blocks=6)
 
     def at(f):
         return np.interp(f, blind_band.FREQUENCIES, share)
@@ -312,6 +312,14 @@ def test_estimator_keeps_little_near_the_frame_rate():
     assert at(360) < 0.01 and at(352) < 0.03
     assert 0.04 < at(345) < 0.2  # the edge of the guard band, an eighth of the frame rate
     assert at(300) > 0.8 and at(300) > 5 * at(255)
+
+
+def test_rotation_spline_explains_the_loss_at_low_frame_rates():
+    import blind_band  # from examples/
+
+    _, share, formula, with_spline = blind_band.information_share(60000 / 1001, 8e-3, blocks=12)
+    assert np.abs(share - formula).max() > 0.25
+    assert np.abs(share - with_spline).max() < 0.15
 
 
 # ---- scale of the logged speed, and the choice of frame rate
